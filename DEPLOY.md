@@ -1,4 +1,4 @@
-# Brain University — deploy (leadership demo)
+# Train of Thought — deploy
 
 Two backend options. **HF Spaces is the default — free, sleeps when idle.**
 Render is the paid alternative for always-on traffic.
@@ -30,7 +30,7 @@ Render is the paid alternative for always-on traffic.
 ### 1 · Backend → Render
 
 1. **https://dashboard.render.com → New → Blueprint** → connect this repo
-   (`ghanemja/brain-university`). Render reads `render.yaml`.
+   (`ghanemja/trainofthought`). Render reads `render.yaml`.
 
 2. Set these env vars in the Blueprint screen (`sync: false` means you set them
    here, not in source). Generate fresh secrets yourself (see PORTFOLIO_ENV.md
@@ -48,12 +48,12 @@ Render is the paid alternative for always-on traffic.
    > **Do not** set `BU_AUTH_DISABLED`. That's a local-only escape hatch.
 
 3. Click **Apply**. First build ~6 min (Docker layer + pip + ffmpeg). Service
-   URL appears on the service page: `https://brain-university-api-XXX.onrender.com`.
+   URL appears on the service page: `https://train-of-thought-api-XXX.onrender.com`.
    Copy it.
 
 4. Smoke-test:
    ```bash
-   API=https://brain-university-api-XXX.onrender.com
+   API=https://train-of-thought-api-XXX.onrender.com
    curl $API/health
    # → {"ok": true}
 
@@ -82,7 +82,7 @@ Render is the paid alternative for always-on traffic.
 
 3. **Deploys → Trigger deploy → Clear cache and deploy**. ~30 s.
 
-4. Copy the Netlify URL, e.g. `https://brain-u.netlify.app`.
+4. Copy the Netlify URL, e.g. `https://train-of-thought.netlify.app`.
 
 5. **Back to Render**: set `CORS_ORIGINS` to that exact Netlify URL (no slash).
    Service redeploys in ~2 min.
@@ -91,7 +91,7 @@ Render is the paid alternative for always-on traffic.
 
 ## 3 · Hand to leadership
 
-> **URL**: https://brain-u.netlify.app
+> **URL**: https://train-of-thought.netlify.app
 > **Username**: <REDACTED — set via env, rotation handled out-of-band>
 > **Password**: <REDACTED — set via env, rotation handled out-of-band>
 
@@ -193,7 +193,7 @@ Create a dedicated backup role:
 
 ```sql
 CREATE ROLE atp_backup LOGIN PASSWORD '…' BYPASSRLS;
-GRANT CONNECT ON DATABASE brain_university TO atp_backup;
+GRANT CONNECT ON DATABASE train_of_thought TO atp_backup;
 GRANT USAGE ON SCHEMA public TO atp_backup;
 GRANT SELECT ON ALL TABLES IN SCHEMA public TO atp_backup;
 ```
@@ -204,8 +204,8 @@ command from the repo image):
 
 ```cron
 # Nightly 03:17 UTC, encrypted, keep 30 days
-17 3 * * *  cd /srv/brain-university && \
-  DATABASE_URL='postgresql://atp_backup:…@…/brain_university' \
+17 3 * * *  cd /srv/trainofthought && \
+  DATABASE_URL='postgresql://atp_backup:…@…/train_of_thought' \
   BACKUP_GPG_RECIPIENT=ops@example.com BACKUP_KEEP=30 \
   scripts/backup_db.sh >> /var/log/atp-backup.log 2>&1
 ```
@@ -243,7 +243,7 @@ Alert on any non-zero exit.
 ### 9.3 Staging promote flow
 
 `render.staging.yaml` deploys the `staging` branch as
-`brain-university-api-staging` (starter plan, own Postgres/secrets); the
+`train-of-thought-api-staging` (starter plan, own Postgres/secrets); the
 Netlify staging frontend is a branch deploy of the same site
 (setup notes in `render.staging.yaml`'s header).
 
@@ -269,18 +269,18 @@ Scrape it directly:
 ```yaml
 # prometheus.yml
 scrape_configs:
-  - job_name: brain-university-api
+  - job_name: train-of-thought-api
     metrics_path: /metrics
     scheme: https
     static_configs:
-      - targets: ["brain-university-api-XXX.onrender.com:443"]
+      - targets: ["train-of-thought-api-XXX.onrender.com:443"]
     # If /metrics lands behind the bearer gate, mint a token via POST /login
     # and set:  authorization: { type: Bearer, credentials: "<token>" }
-  - job_name: brain-university-api-staging
+  - job_name: train-of-thought-api-staging
     metrics_path: /metrics
     scheme: https
     static_configs:
-      - targets: ["brain-university-api-staging.onrender.com:443"]
+      - targets: ["train-of-thought-api-staging.onrender.com:443"]
 ```
 
 Useful first alerts: non-2xx rate, request latency p95, 429 (rate-limit) rate,

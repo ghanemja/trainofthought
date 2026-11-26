@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-Deploy the Brain University backend to a (public) Hugging Face Space.
+Deploy the Train of Thought backend to a (public) Hugging Face Space.
 
 You run this yourself (your HF token is on your machine). It:
-  1. creates the Space  jang0294/brain-university-api  (Docker SDK, public)
+  1. creates the Space  jang0294/train-of-thought-api  (Docker SDK, public)
   2. uploads the backend code + Dockerfile + the corpus seed
   3. prints the Space URL + the API base URL to wire into the frontend
 
@@ -24,24 +24,25 @@ from pathlib import Path
 warnings.filterwarnings("ignore")
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-REPO_ID = "jang0294/brain-university-api"
-API_BASE = "https://jang0294-brain-university-api.hf.space"
+REPO_ID = "jang0294/train-of-thought-api"
+API_BASE = "https://jang0294-train-of-thought-api.hf.space"
 
 SPACE_README = """---
-title: Brain University API
-emoji: 🧠
-colorFrom: indigo
-colorTo: purple
+title: Train of Thought API
+emoji: 🚆
+colorFrom: red
+colorTo: gray
 sdk: docker
 app_port: 7860
 pinned: false
-short_description: FastAPI backend for Brain University
+short_description: Backend for Train of Thought (lessons, progress, research)
 ---
 
-# Brain University — backend API
+# Train of Thought — backend API
 
-FastAPI service: knowledge-graph lessons, two-host paper podcasts, animated
-explainers, multi-agent debate. The Netlify frontend calls this API.
+FastAPI service behind Train of Thought: the concept graph and its lessons,
+rides and spaced-repetition progress, research answers, paper podcasts and
+narrated explainers. The Netlify app calls this API.
 
 Set `ANTHROPIC_API_KEY` under Settings → Secrets for rich LLM generation, or
 the `LOCAL_LLM_*` vars to point at a local/HF Gemma endpoint.

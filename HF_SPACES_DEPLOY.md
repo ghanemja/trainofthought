@@ -1,6 +1,6 @@
 # HF Spaces deploy — free backend, ~$0/mo idle
 
-The Brain University backend (FastAPI + ffmpeg + graph build) runs as a
+The Train of Thought backend (FastAPI + ffmpeg + graph build) runs as a
 Docker container on a Hugging Face Space. Pair with Netlify for the static
 frontend + an HF Inference Endpoint for Gemma — total bill at idle: **$0**.
 
@@ -19,7 +19,7 @@ frontend + an HF Inference Endpoint for Gemma — total bill at idle: **$0**.
 
 1. **https://huggingface.co/new-space**
    - Owner: `jang0294` (or your HF username)
-   - Space name: `brain-university` (becomes `https://huggingface.co/spaces/jang0294/brain-university`)
+   - Space name: `train-of-thought-api` (becomes `https://huggingface.co/spaces/jang0294/train-of-thought-api`)
    - License: pick one (MIT or Apache 2.0)
    - SDK: **Docker** → **Blank**
    - Hardware: **CPU basic (free)**. Upgrade to **CPU upgrade** ($0.03/hr) only if `/paper/video/render` is too slow.
@@ -27,15 +27,15 @@ frontend + an HF Inference Endpoint for Gemma — total bill at idle: **$0**.
 
 2. Add a remote and push:
    ```bash
-   git remote add hf https://huggingface.co/spaces/jang0294/brain-university
+   git remote add hf https://huggingface.co/spaces/jang0294/train-of-thought-api
    # First push will prompt for HF token (Settings → Access Tokens, write scope)
    git push hf main
    ```
    The Space starts building immediately. Logs at the Space page → "App" tab. First build ~5–8 min (Docker layer + pip + ffmpeg + corpus copy).
 
-3. The Space serves at `https://jang0294-brain-university.hf.space`. Verify:
+3. The Space serves at `https://jang0294-train-of-thought-api.hf.space`. Verify:
    ```bash
-   curl https://jang0294-brain-university.hf.space/health
+   curl https://jang0294-train-of-thought-api.hf.space/health
    # → {"ok": true}
    ```
 
@@ -69,7 +69,7 @@ The Space restarts automatically on secret change.
 Same as Render path:
 
 1. https://app.netlify.com → Add new site → Import from Git → pick repo.
-2. Site settings → Environment variables → `BU_API_BASE = https://jang0294-brain-university.hf.space` (no trailing slash).
+2. Site settings → Environment variables → `BU_API_BASE = https://jang0294-train-of-thought-api.hf.space` (no trailing slash).
 3. Deploys → Trigger deploy → Clear cache and deploy.
 4. Back to HF Space secrets → set `CORS_ORIGINS` to the exact Netlify URL.
    Space restarts.
@@ -114,7 +114,7 @@ the demo will be instant.
 
 ## 6 · Hand to leadership
 
-> **URL**: https://brain-u.netlify.app
+> **URL**: https://train-of-thought.netlify.app
 > **Username**: <REDACTED — set via env, rotation handled out-of-band>
 > **Password**: <REDACTED — set via env, rotation handled out-of-band>
 

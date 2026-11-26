@@ -1,19 +1,19 @@
-# Render Blueprint — one-click backend deploy.
+# Render Blueprint — one-click deploy of the Train of Thought API.
 # Render → New → Blueprint → pick this repo. It reads this file.
 #
-# After deploy: copy the service URL (e.g. https://brain-u.onrender.com) and
+# After deploy: copy the service URL (e.g. https://train-of-thought-api.onrender.com) and
 # set it as BU_API_BASE on Netlify (the frontend).
 
 services:
   - type: web
-    name: brain-university-api
+    name: train-of-thought-api
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: standard          # podcast/video render needs RAM; 'starter' may OOM
     healthCheckPath: /health
     autoDeploy: true
     disk:
-      name: brain-data
+      name: train-of-thought-data
       mountPath: /data       # SQLite + rendered media persist here
       sizeGB: 5
     envVars:
@@ -42,7 +42,7 @@ services:
       - key: DATABASE_URL
         sync: false
       - key: CORS_ORIGINS
-        sync: false          # e.g. https://brain-u.netlify.app
+        sync: false          # e.g. https://train-of-thought.netlify.app
       # ── Auth — bearer-token gate over every mutating endpoint ───────────
       # See api/auth.py. BU_AUTH_DISABLED must remain unset in prod.
       - key: BU_AUTH_USER

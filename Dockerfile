@@ -1,9 +1,9 @@
-# Brain University backend — FastAPI + graph engine + podcast/video render.
+# Train of Thought backend — FastAPI + graph engine + podcast/video render.
 # Runs on Render / Railway / Fly / any container host.
 #
 # Local test:
-#   docker build -t brain-u .
-#   docker run -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY -p 8080:8080 brain-u
+#   docker build -t train-of-thought-api .
+#   docker run -e ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY -p 8080:8080 train-of-thought-api
 
 FROM python:3.11-slim
 

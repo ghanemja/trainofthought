@@ -7,7 +7,7 @@
 #
 # Staging gets its OWN everything — never share these with prod:
 #   * DATABASE_URL       → a separate Render Postgres (New → PostgreSQL,
-#                          name it e.g. brain-university-db-staging; paste
+#                          name it e.g. train-of-thought-db-staging; paste
 #                          its Internal Database URL here). Restoring prod
 #                          backups into staging is the restore drill —
 #                          see DEPLOY.md §9.
@@ -24,7 +24,7 @@
 #   2. Netlify → Environment variables → BU_API_BASE → "Add a scope /
 #      different value per deploy context" → Branch deploys:
 #      set it to THIS service's URL, e.g.
-#      https://brain-university-api-staging.onrender.com (no trailing slash).
+#      https://train-of-thought-api-staging.onrender.com (no trailing slash).
 #      (netlify.toml's build command runs `scripts/gen-config.mjs`, which
 #      bakes it into design/config.js at deploy — no source edits, and the
 #      zero-build dev mode is untouched.)
@@ -42,7 +42,7 @@
 
 services:
   - type: web
-    name: brain-university-api-staging
+    name: train-of-thought-api-staging
     runtime: docker
     dockerfilePath: ./Dockerfile
     plan: starter            # staging is cheap by design; heavy podcast/video
@@ -52,7 +52,7 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     disk:
-      name: brain-data-staging
+      name: train-of-thought-data-staging
       mountPath: /data       # SQLite fallback + rendered media persist here
       sizeGB: 1
     envVars:
@@ -64,9 +64,9 @@ services:
         value: /data/brain_university.db
       # ── Persistence — staging's OWN Postgres, never prod's ───────────────
       - key: DATABASE_URL
-        sync: false          # Internal URL of brain-university-db-staging
+        sync: false          # Internal URL of train-of-thought-db-staging
       - key: CORS_ORIGINS
-        sync: false          # e.g. https://staging--brain-u.netlify.app
+        sync: false          # e.g. https://staging--train-of-thought.netlify.app
       # ── Auth — distinct credentials from prod ────────────────────────────
       # BU_AUTH_DISABLED must remain unset here too: staging mirrors prod
       # auth so promotion never changes the security posture.

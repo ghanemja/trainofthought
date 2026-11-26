@@ -1,12 +1,13 @@
-# Netlify — frontend (static design/ folder). Backend lives on Render.
+# Netlify — the Train of Thought app (static design/ folder). The API runs on
+# a Hugging Face Space or Render (see README → Deploy).
 #
 # Deploy (CLI, fastest):
 #   npm i -g netlify-cli
 #   netlify deploy --dir=design --prod
 #
 # Or: Netlify dashboard → Import from Git → it reads this file.
-# Set the backend URL in design/Brain University.html (window.BU_API_BASE)
-# to your Render URL before deploying.
+# Set BU_API_BASE (Site settings → Environment variables) to the API URL;
+# the build bakes it into design/config.js.
 
 [build]
   publish = "design"

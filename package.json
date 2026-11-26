@@ -1,8 +1,8 @@
 {
-  "name": "brain-university-frontend-build",
+  "name": "train-of-thought-frontend-build",
   "version": "1.0.0",
   "private": true,
-  "description": "Build tooling for the Brain University static frontend (design/). Precompiles JSX for production deploys; the zero-build in-browser Babel dev mode needs none of this.",
+  "description": "Build tooling for the Train of Thought static frontend (design/). Precompiles JSX for production deploys; the zero-build in-browser Babel dev mode needs none of this.",
   "type": "module",
   "scripts": {
     "build": "node scripts/gen-config.mjs && node scripts/build_frontend.mjs"
