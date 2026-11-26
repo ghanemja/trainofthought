@@ -1001,3 +1001,69 @@ html[data-view="human"] .metro-drawer-wrap { top: var(--overlay-top, 0px); }
 .metro-visual.compact .metro-visual-fig svg { max-height: 230px; }
 .metro-lesson .metro-visual { max-width: 640px; }
 @media (max-width: 640px) { .metro-visual.compact .metro-visual-fig svg { max-height: 170px; } }
+
+/* The welcome tour (tutorial.jsx): a card at the foot of the screen, the
+   live app still usable behind it, and a ring on the tab it describes. */
+.metro.tot-tour {
+  position: fixed; inset: 0; z-index: 500; pointer-events: none;
+  background: linear-gradient(180deg, rgba(20, 23, 26, 0) 45%, rgba(20, 23, 26, 0.32) 100%);
+  display: flex; align-items: flex-end; justify-content: center; padding: 24px 16px 28px;
+}
+.tot-tour-card {
+  pointer-events: auto; width: min(580px, 100%); padding: 16px 20px 16px;
+  display: flex; flex-direction: column; gap: 12px; box-shadow: 0 18px 50px rgba(20, 23, 26, 0.28);
+}
+.tot-tour-card .metro-h2 { margin: 6px 0 6px; font-size: 22px; }
+.tot-tour-card p { margin: 0; font-size: 15.5px; line-height: 1.55; color: var(--m-ink-2); }
+.tot-tour-steps { list-style: none; display: flex; gap: 6px; margin: 0; padding: 0; }
+.tot-tour-steps button { display: block; width: 24px; height: 6px; padding: 0; border: 0; border-radius: 999px; background: var(--m-rule); cursor: pointer; }
+.tot-tour-steps .done button { background: #9aa0a6; }
+.tot-tour-steps .on button { width: 40px; background: var(--m-red); }
+.tot-tour-steps button:focus-visible { outline: 3px solid var(--m-link); outline-offset: 2px; }
+.tot-tour-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.tot-tour-foot .metro-btn { height: 40px; padding: 0 16px; font-size: 14.5px; }
+.tot-tour-spacer { flex: 1 1 auto; }
+.tot-tour-ring {
+  position: fixed; z-index: 501; pointer-events: none; border: 3px solid var(--m-red, #d4351c); border-radius: 8px;
+  box-shadow: 0 0 0 4px rgba(212, 53, 28, 0.18); transition: left 200ms, top 200ms, width 200ms, height 200ms;
+}
+@media (max-width: 560px) {
+  .tot-tour-card { padding: 14px 14px 14px; }
+  .tot-tour-card .metro-h2 { font-size: 19px; }
+  .tot-tour-card p { font-size: 14.5px; }
+}
+@media (prefers-reduced-motion: reduce) { .tot-tour-ring { transition: none; } }
+.tot-tour-foot .metro-linkbtn { align-self: center; }
+/* Phones: five tabs plus "?" (to reopen the tour); the account circle steps aside. */
+@media (max-width: 560px) {
+  [data-view="human"] .topbar { grid-template-columns: auto 1fr auto; gap: 6px; padding: 0 8px; }
+  [data-view="human"] .topbar .right { display: flex; }
+  [data-view="human"] .topbar .right .tot-avatar { display: none; }
+  [data-view="human"] .topbar .nav { gap: 0; justify-self: center; }
+  [data-view="human"] .topbar .nav > button,
+  [data-view="human"] .topbar .nav .nav-menu > button { padding: 0 5px; font-size: 13px; }
+  .tot-help { width: 28px; height: 28px; font-size: 13px; }
+}
+@media (max-width: 420px) {
+  [data-view="human"] .topbar { gap: 4px; padding: 0 6px; }
+  [data-view="human"] .topbar .brand-roundel { width: 22px; height: 22px; }
+  [data-view="human"] .topbar .nav > button,
+  [data-view="human"] .topbar .nav .nav-menu > button { padding: 0 4px; font-size: 12.5px; }
+}
+@media (max-width: 350px) {
+  [data-view="human"] .topbar .brand { display: none; }
+  [data-view="human"] .topbar { grid-template-columns: 1fr auto; }
+  [data-view="human"] .topbar .nav { justify-self: start; }
+}
+/* Small phones: less padding around pages, and a tab strip that fits. */
+@media (max-width: 420px) {
+  .metro-stack { padding: 12px 10px; }
+  .metro-pad { padding: 16px 14px; }
+  .metro-tabs { gap: 2px; padding: 3px; }
+  .metro-tabs button { padding-left: 11px; padding-right: 11px; font-size: 14px; }
+}
+@media (max-width: 560px) {
+  .tot-tour-foot { justify-content: flex-end; }
+  .tot-tour-foot .metro-linkbtn { order: 5; flex-basis: 100%; }
+  .tot-tour-spacer { display: none; }
+}
