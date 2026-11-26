@@ -19,7 +19,12 @@ html[data-display-font="mono"]    { --f-display: "JetBrains Mono", "SF Mono", Me
   <!-- Backend URL set before boot. config.js is generated at deploy time. -->
   <script src="config.js"></script>
   <script>
-    window.BU_API_BASE = window.BU_API_BASE || "http://localhost:8090";
+    // No BU_API_BASE from config.js: a page served from this machine uses the
+    // local API; a deployed page runs offline rather than calling the
+    // visitor's own computer (browsers may ask them to allow that).
+    window.BU_API_BASE = window.BU_API_BASE ||
+      (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === "file:"
+        ? "http://localhost:8090" : "");
     window.BU_USER_ID  = localStorage.getItem("bu_user_id")
                        || (() => { const id = "anon-" + Math.random().toString(36).slice(2,10);
                                    localStorage.setItem("bu_user_id", id); return id; })();
@@ -30,7 +35,8 @@ html[data-display-font="mono"]    { --f-display: "JetBrains Mono", "SF Mono", Me
     // renders immediately; api.js attaches the token once it lands. Try the
     // legacy /login first, then the Phase-2 org login (/auth/login).
     (function(){
-      var apiBase = (window.BU_API_BASE || "http://localhost:8090").replace(/\/+$/,"");
+      var apiBase = (window.BU_API_BASE || "").replace(/\/+$/,"");
+      if (!apiBase) return;  // no backend configured: nothing to sign in to
       try { if (sessionStorage.getItem('bu_auth_token')) return; } catch(_){}
       function store(d){ if (d && d.token) { try { sessionStorage.setItem('bu_auth_token', d.token); } catch(_){} } }
       var creds = { username: "admin", password: "MJiqvzRqd9SVfw2kmI65og" };

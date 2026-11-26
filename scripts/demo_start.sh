@@ -3,8 +3,8 @@
 #
 # Disables auth (BU_AUTH_DISABLED=1), starts the FastAPI backend on :8090 +
 # a static server on :8091 for the design/ folder, and opens the app in the
-# default browser. For the app to use this local API rather than the hosted
-# one, run `node scripts/gen-config.mjs` first (rewrites design/config.js).
+# default browser. Served from localhost, the app uses this local API unless
+# design/config.js names another one.
 #
 # Stop with Ctrl-C; both processes get killed via the EXIT trap.
 

@@ -873,7 +873,7 @@ function ResearchAssistantPanel({ rigor, composite }) {
 
 // API base resolves from window.BU_API_BASE (set in Brain University.html or
 // by config.js at deploy time). Falls back to localhost:8090 for local dev.
-const API_BASE = (typeof window !== "undefined" && window.BU_API_BASE) || "http://localhost:8090";
+const API_BASE = (typeof window !== "undefined" && window.BU_API_BASE) || "";
 
 // All API fetches send the bearer token saved by the login gate.
 function authHeaders() {
@@ -910,6 +910,7 @@ function PaperVideo({ paperId, hero = false, fillHeight = false }) {
     setError(null);
     setProgress({ stage: "starting", done: 0, total: 432 });
     try {
+      if (!API_BASE) throw new Error("no backend is connected to this site");
       const resp = await fetch(`${API_BASE}/paper/video/render`, {
         method: "POST",
         headers: authHeaders(),
@@ -984,7 +985,7 @@ function PaperVideo({ paperId, hero = false, fillHeight = false }) {
               ▸ Generate 30s explainer
             </button>
             <div style={{ fontSize: 11, opacity: 0.55, fontFamily: "var(--f-mono)" }}>
-              backend: {API_BASE.replace("http://", "")}
+              backend: {API_BASE ? API_BASE.replace(/^https?:\/\//, "") : "not connected"}
             </div>
           </>
         )}
@@ -1134,12 +1135,12 @@ function IngestModal({ onClose }) {
     setRunning(true); setStage(0); setLog([{ stage: "resolve", msg: `Resolving "${url.trim()}"…` }]);
     let usedBackend = false;
     try {
-      const resp = await fetch(`${API_BASE}/paper/drop`, {
+      const resp = API_BASE ? await fetch(`${API_BASE}/paper/drop`, {
         method: "POST",
         headers: authHeaders(),
         body: JSON.stringify({ url_or_id: url.trim() }),
-      });
-      if (resp.ok && resp.body) {
+      }) : null;
+      if (resp && resp.ok && resp.body) {
         usedBackend = true;
         const reader = resp.body.getReader();
         const decoder = new TextDecoder();

@@ -46,9 +46,6 @@ pip install -r requirements.txt
 # Optional: richer lessons and research answers
 export ANTHROPIC_API_KEY=sk-ant-...
 
-# Point the frontend at your local API (rewrites design/config.js; don't commit it)
-node scripts/gen-config.mjs
-
 # Backend on :8090 and the app on :8091 (auth off for local use)
 scripts/demo_start.sh
 ```
@@ -68,7 +65,8 @@ and heuristic answers.
 1. Deploy the API: `python3 scripts/deploy_hf_space.py` creates the Space and
    prints its URL (or use the Render blueprint).
 2. Deploy the app on Netlify with `BU_API_BASE` set to that URL; the build bakes
-   it into `design/config.js`.
+   it into `design/config.js`. Without it the deployed app runs offline: maps,
+   rides and lessons work, but nothing syncs and Research can't ask the API.
 3. Set the API's `CORS_ORIGINS` to the Netlify URL.
 
 Step-by-step guides: [HF_SPACES_DEPLOY.md](HF_SPACES_DEPLOY.md) (free path)
