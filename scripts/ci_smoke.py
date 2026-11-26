@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CI smoke — docs/HARDENING.md Phase 5 (open demo → 6 agent screens render).
+CI smoke — docs/HARDENING.md Phase 5 (open demo → the learner app renders).
 
 Boots the real stack the way the demo runs it, then drives a browser
 through the frontend AND exercises the hardened API paths end-to-end:
@@ -15,20 +15,21 @@ through the frontend AND exercises the hardened API paths end-to-end:
        login → dry-run exam e2e (POST /atp/exams/run → poll /jobs/{id} →
        award) → evidence + chain verify → license lifecycle
        (issue → gated /experts chat → revoke → 403)
-  4. Playwright chromium:
+  4. Playwright chromium (Train of Thought, the learner app):
        open demo (no login of any kind: the page never calls /login or
-       /auth/login) → all 6 agent-view tabs render non-empty main content
-       → Human view toggle renders the topic map → the page's progress
-       sync gets 200 from /health and /progress → zero console errors.
+       /auth/login) → the Map renders → a ride starts and teaches its
+       first stop → Research and Progress render non-empty → the page's
+       progress sync gets 200 from /health and /progress → zero console
+       errors.
   5. Two more uvicorns with auth ENABLED (the deployed posture), each
      driven by Playwright from a stale token an old page left in the tab:
        a. BU_OPEN_DEMO=1 (production): tokenless API calls answer 200 →
           no login requests, no Authorization header sent → page loads
-          once, agent tabs render on live data. Plus an API check that
+          once, the learner screens render on live data. Plus an API check that
           open-demo mode still verifies real tokens (bad token → 401).
        b. no open demo (the site deployed before the backend setting):
           auth 401s reach the page with CORS headers → it loads once (no
-          reload loop) → agent tabs render on bundled demo data.
+          reload loop) → the learner screens render on bundled demo data.
 
 Runnable locally and in CI (identical behavior):
 
@@ -58,7 +59,8 @@ INDEX = "Brain%20University.html"
 
 EXAM_CERT = "atp-l4-math"       # seed cert with a commissioned item bank
 LICENSED_AGENT = "gemma-math"   # licensable marketplace agent (seed)
-AGENT_TABS = ["university", "agents", "certs", "marketplace", "governance", "vault"]
+#: The learner screens both browser passes visit (top-bar tab → heading).
+LEARNER_SCREENS = (("research", "#res-title"), ("dashboard", "#prog-title"))
 
 #: Resource URLs that may 4xx without failing the smoke. Keep this SHORT and
 #: explained:
@@ -72,7 +74,7 @@ RESOURCE_404_ALLOWLIST = ("favicon.ico", ".compiled/manifest.json")
 #: never call these (the backend serves it tokenless: BU_OPEN_DEMO=1).
 LOGIN_PATHS = ("/login", "/auth/login")
 
-#: Requests the Human view's progress sync (design/progress.js) makes on
+#: Requests the app's progress sync (design/progress.js) makes on
 #: load; each must be seen from the page with 200 before the smoke ends.
 PROGRESS_SYNC_PATHS = ("/health", "/progress")
 
@@ -368,6 +370,9 @@ def browser_smoke(api: str, web: str) -> None:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         context = browser.new_context()
+        # Skip the first-visit tour so its card can't cover the Map.
+        context.add_init_script(
+            "localStorage.setItem('bu.tutorial.seen.v1', '1')")
         page = context.new_page()
         page.set_default_timeout(120_000)
 
@@ -390,42 +395,31 @@ def browser_smoke(api: str, web: str) -> None:
         page.goto(f"{web}/{INDEX}")
 
         # App shell up = in-browser Babel compiled every .jsx (zero-build
-        # dev mode contract). Fresh profile defaults to the agent view.
-        # One reload retry: the pinned React/Babel/three CDN fetches are the
-        # only non-local resources and occasionally stall on a cold edge.
+        # dev mode contract); the learner app opens on the Map. One reload
+        # retry: the pinned React/Babel/three CDN fetches are the only
+        # non-local resources and occasionally stall on a cold edge.
         try:
-            page.wait_for_selector('nav.nav button[data-nav="university"]')
+            page.wait_for_selector(".metro-mapbox svg")
         except PWTimeoutError:
             print("  … app shell slow (CDN?) — reloading once", file=sys.stderr)
             page.reload()
-            page.wait_for_selector('nav.nav button[data-nav="university"]')
-        ok("open demo: app shell rendered with no login")
+            page.wait_for_selector(".metro-mapbox svg")
+        ok("open demo: the Map rendered with no login")
 
-        for tab in AGENT_TABS:
-            page.click(f'button[data-nav="{tab}"]')
-            page.wait_for_function(
-                """(tab) => {
-                    const btn  = document.querySelector(`button[data-nav="${tab}"]`);
-                    const main = document.querySelector('main');
-                    return btn && btn.classList.contains('active') &&
-                           main && main.innerText.trim().length > 80;
-                }""",
-                arg=tab)
+        # A ride: pick a ticket on the selected line and start it.
+        page.click('.metro-ticket:has-text("15 min")')
+        page.click(".metro-cta")
+        page.wait_for_selector(".metro-beats")
+        ok("a ride started and its first stop is teaching")
+
+        for tab, sel in LEARNER_SCREENS:
+            page.click(f'nav.nav button[data-nav="{tab}"]')
+            page.wait_for_selector(sel)
             chars = page.evaluate(
                 "document.querySelector('main').innerText.trim().length")
-            ok(f"agent tab '{tab}' rendered non-empty main ({chars} chars)")
-
-        # Human ◦ Agent toggle → the Map (the human home)
-        page.click('.view-toggle button:has-text("Human")')
-        page.wait_for_function(
-            """() => {
-                const btn  = document.querySelector('button[data-nav="map"]');
-                const main = document.querySelector('main');
-                return btn && btn.classList.contains('active') &&
-                       document.querySelector('.metro-mapbox svg') &&
-                       main && main.innerText.trim().length > 40;
-            }""")
-        ok("human view toggle → topic map rendered")
+            if chars < 80:
+                die(f"'{tab}' rendered only {chars} chars")
+            ok(f"'{tab}' rendered non-empty main ({chars} chars)")
 
         # Progress sync: progress.js GETs /health, then /progress, on load.
         deadline = time.monotonic() + 30
@@ -446,7 +440,7 @@ def browser_smoke(api: str, web: str) -> None:
         for e in real_errors:
             print(f"  console/network error: {e}", file=sys.stderr)
         die(f"{len(real_errors)} console/network error(s) during the browser smoke")
-    ok("zero console errors across 7 screens")
+    ok("zero console errors across the learner app")
     if login_calls:
         die(f"the open demo must not log in; the page called {login_calls}")
     ok("no login requests from the page")
@@ -532,6 +526,7 @@ def auth_on_browser_smoke(api: str, web: str, open_demo: bool) -> None:
             "try { if (!sessionStorage.getItem('ci_seeded')) {"
             " sessionStorage.setItem('ci_seeded', '1');"
             " sessionStorage.setItem('bu_auth_token', 'stale.ci.token'); }"
+            " localStorage.setItem('bu.tutorial.seen.v1', '1');"
             " } catch (_) {}")
         page = context.new_page()
         page.set_default_timeout(120_000)
@@ -546,32 +541,27 @@ def auth_on_browser_smoke(api: str, web: str, open_demo: bool) -> None:
 
         page.goto(f"{web}/{INDEX}")
         try:
-            page.wait_for_selector('nav.nav button[data-nav="university"]')
+            page.wait_for_selector(".metro-mapbox svg")
         except PWTimeoutError:
             print("  … app shell slow (CDN?) — reloading once", file=sys.stderr)
             page.reload()
             loads -= 1             # our reload, not the page's
-            page.wait_for_selector('nav.nav button[data-nav="university"]')
+            page.wait_for_selector(".metro-mapbox svg")
 
-        # Shell is up (CDN scripts cached): a tab that can't settle in 30 s
-        # means the page is reloading under us, so say that, not a timeout.
+        # Shell is up (CDN scripts cached): a screen that can't settle in
+        # 30 s means the page is reloading under us, so say that, not a
+        # timeout. The Map's load already asked for /progress; Research and
+        # Progress are the other learner screens.
         page.set_default_timeout(30_000)
         try:
-            for tab in AGENT_TABS:
-                page.click(f'button[data-nav="{tab}"]')
-                page.wait_for_function(
-                    """(tab) => {
-                        const btn  = document.querySelector(`button[data-nav="${tab}"]`);
-                        const main = document.querySelector('main');
-                        return btn && btn.classList.contains('active') &&
-                               main && main.innerText.trim().length > 80;
-                    }""",
-                    arg=tab)
+            for tab, sel in LEARNER_SCREENS:
+                page.click(f'nav.nav button[data-nav="{tab}"]')
+                page.wait_for_selector(sel)
             page.wait_for_timeout(4000)  # room for a reload loop to show itself
         except PWError as e:
             browser.close()
-            die(f"agent tabs never settled ({e.__class__.__name__}); the page "
-                f"loaded {loads}× — a 401 reload loop?")
+            die(f"learner screens never settled ({e.__class__.__name__}); the "
+                f"page loaded {loads}× — a 401 reload loop?")
         token = page.evaluate("sessionStorage.getItem('bu_auth_token')")
         browser.close()
 
@@ -592,12 +582,12 @@ def auth_on_browser_smoke(api: str, web: str, open_demo: bool) -> None:
         if api_401s or not api_ok:
             die(f"open demo: tokenless API calls must answer 200 "
                 f"(401s: {sorted(set(api_401s))}, 2xx: {sorted(set(api_ok))})")
-        ok(f"tokenless API calls answered 200 ({paths}); tabs on live data")
+        ok(f"tokenless API calls answered 200 ({paths}); screens on live data")
     else:
         if not api_401s:
             die("auth 401s must reach the page with CORS headers; saw none")
         ok(f"auth 401s reach the page with CORS headers ({paths}); "
-           "tabs rendered on bundled demo data")
+           "screens rendered on bundled demo data")
 
 
 def main() -> int:
