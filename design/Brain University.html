@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Train of Thought · Brain University</title>
+<title>Train of Thought</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -271,7 +271,7 @@ function App() {
   // The learner look is keyed off [data-view="human"] in styles.css.
   useEffect(() => {
     document.documentElement.dataset.view = "human";
-    document.title = "Train of Thought · Brain University";
+    document.title = "Train of Thought";
   }, []);
 
   // Auto-open the welcome tutorial on first visit.
@@ -452,7 +452,7 @@ function App() {
       <header className="topbar">
         <div className="brand brand-tot">
           <span className="brand-roundel" aria-hidden="true" />
-          <span>Train of Thought<small>by Brain University</small></span>
+          <span>Train of Thought</span>
         </div>
         <nav className="nav" aria-label="Main">
           {NAV_HUMAN.map(g => {
