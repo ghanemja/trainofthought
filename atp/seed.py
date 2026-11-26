@@ -12,7 +12,8 @@ Internal-consistency invariants enforced by construction:
   * every evidenceId referenced by a skill/award resolves in EVIDENCE
   * every COMPOSE / EXPERT_REQUESTS cross-id resolves
 
-`scripts/build_atp_data.py` serialises this dict into `design/atp_data.js`.
+The API serves this dict (api/atp.py); the Train of Thought frontend does
+not use it.
 """
 
 from __future__ import annotations

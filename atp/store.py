@@ -150,7 +150,7 @@ def read_requests(limit: int = 100, org_id: str = DEFAULT_ORG) -> list[dict]:
     return _read_latest("atp_requests", _REQUEST_COLS, limit, org_id)
 
 
-# ── Matching rule (mirrors atp_data.js matchExperts) ────────────────────────
+# ── Matching rule for expert-composition requests ───────────────────────────
 
 def _match(data: dict, major: str, badge_ids: list[str], pack_id, concentration_id=None):
     """Return (status, matchedAgentId, gap) for a composition request.

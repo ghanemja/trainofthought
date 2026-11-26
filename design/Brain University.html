@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 <style>
 /* Tweak-driven font-family overrides applied to root */
 html[data-display-font="serif"]   { --f-display: "Fraunces", "Iowan Old Style", Georgia, serif; }
@@ -122,7 +122,6 @@ html[data-display-font="mono"]    { --f-display: "JetBrains Mono", "SF Mono", Me
   <!-- Data layer (no JSX, plain JS) -->
   <script src="data.js"></script>
   <script src="courses/pora_bu.js?v=1"></script>
-  <script src="atp_data.js?v=1"></script>
   <script src="arxivis_data.js?v=4"></script>
   <script src="open_problems.js"></script>
   <script src="videos/manifest.js"></script>
@@ -137,11 +136,9 @@ html[data-display-font="mono"]    { --f-display: "JetBrains Mono", "SF Mono", Me
 
   <!-- Component libraries (each Babel-compiled, exports to window) -->
   <script type="text/babel" src="atoms.jsx"></script>
-  <script type="text/babel" src="atp-atoms.jsx?v=1"></script>
   <script type="text/babel" src="brain-graph.jsx?v=4"></script>
   <script type="text/babel" src="tweaks-panel.jsx"></script>
   <script type="text/babel" src="tutorial.jsx?v=3"></script>
-  <script type="text/babel" src="atp-tour.jsx?v=1"></script>
   <script type="text/babel" src="interactive-exercises.jsx"></script>
   <script type="text/babel" src="podcast-player.jsx"></script>
   <!-- A picture for every stop: animated diagrams computed from the real algorithm -->
@@ -165,14 +162,6 @@ html[data-display-font="mono"]    { --f-display: "JetBrains Mono", "SF Mono", Me
   <script type="text/babel" src="screens/metro-research.jsx?v=1"></script>
   <script type="text/babel" src="screens/metro-extras.jsx?v=1"></script>
 
-  <!-- ATP agent-view screens -->
-  <script type="text/babel" src="screens/atp-university.jsx?v=1"></script>
-  <script type="text/babel" src="screens/atp-agents.jsx?v=3"></script>
-  <script type="text/babel" src="screens/atp-certs.jsx?v=2"></script>
-  <script type="text/babel" src="screens/atp-marketplace.jsx?v=2"></script>
-  <script type="text/babel" src="screens/atp-governance.jsx?v=3"></script>
-  <script type="text/babel" src="screens/atp-vault.jsx?v=2"></script>
-
   <!-- Main app shell -->
   <script type="text/babel">
 const { useState, useEffect, useMemo, useCallback, useRef } = React;
@@ -185,8 +174,8 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "cinematicCamera": true
 }/*EDITMODE-END*/;
 
-// Every human-view screen id (routing + deep links). The top bar shows them
-// grouped in NAV_HUMAN below, so nothing is lost when the tabs are folded.
+// Every screen id (routing + deep links). The top bar shows them grouped in
+// NAV_HUMAN below, so nothing is lost when the tabs are folded.
 const SCREENS_HUMAN = [
   { id: "map",       label: "Map",        hint: "M" },
   { id: "ride",      label: "Learn",      hint: "L" },
@@ -204,16 +193,7 @@ const SCREENS_HUMAN = [
   { id: "courses",   label: "Courses",    hint: "11" },
 ];
 
-const SCREENS_AGENT = [
-  { id: "university",  label: "University",     hint: "01" },
-  { id: "agents",      label: "Agents",         hint: "02" },
-  { id: "certs",       label: "Certifications", hint: "03" },
-  { id: "marketplace", label: "Marketplace",    hint: "04" },
-  { id: "governance",  label: "Governance",     hint: "05" },
-  { id: "vault",       label: "Vault-LD",       hint: "06" },
-];
-
-// Human top bar: four places plus a "More" menu for everything else.
+// Top bar: four places plus a "More" menu for everything else.
 // Research is one page with Papers / Open problems / Ask tabs; the old
 // arxivis / openprob / propose ids (and deep links) open those tabs.
 const NAV_HUMAN = [
@@ -230,19 +210,11 @@ const NAV_HUMAN = [
   ] },
 ];
 
-const AGENT_SCREEN_IDS = new Set(SCREENS_AGENT.map(s => s.id));
 const HUMAN_SCREEN_IDS = new Set(SCREENS_HUMAN.map(s => s.id));
 
 function App() {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
-  const [view, setView] = useState(() => {
-    try {
-      const saved = localStorage.getItem("bu_view");
-      return saved === "human" || saved === "agent" ? saved : "agent";
-    } catch (_) { return "agent"; }
-  });
-  const [screen, setScreen]     = useState(view === "agent" ? "university" : "map");
-  const [atpAgentId, setAtpAgentId] = useState(null);
+  const [screen, setScreen]     = useState("map");
   // A ride in progress survives a reload (BU_PROGRESS keeps it in localStorage).
   const [tour, setTour]         = useState(() => window.BU_PROGRESS?.current()?.tour || null);
   const [stopIdx, setStopIdx]   = useState(() => window.BU_PROGRESS?.current()?.idx || 0);
@@ -255,30 +227,17 @@ function App() {
   const [researchFocus, setResearchFocus] = useState("");     // a search to open Papers with
   const [learner, setLearner] = useState({ name: "Learner", interest: "" });
   const [tutorialOpen, setTutorialOpen] = useState(false);
-  const [atpTourOpen, setAtpTourOpen]   = useState(false);
 
-  // Persist the Human/Agent view + expose it to CSS ([data-view] overrides).
+  // The learner look is keyed off [data-view="human"] in styles.css.
   useEffect(() => {
-    document.documentElement.dataset.view = view;
-    document.title = view === "agent" ? "Agent University · Brain University" : "Train of Thought · Brain University";
-    try { localStorage.setItem("bu_view", view); } catch (_) {}
-  }, [view]);
+    document.documentElement.dataset.view = "human";
+    document.title = "Train of Thought · Brain University";
+  }, []);
 
-  // Auto-open the welcome tutorial on first visit (human view only).
+  // Auto-open the welcome tutorial on first visit.
   useEffect(() => {
-    if (view === "human" && window.BUTutorial?.shouldAutoOpenTutorial?.()) {
-      setTutorialOpen(true);
-    }
-  }, [view]);
-
-  // Auto-open the agent-view tour on the first agent-view visit. Its own
-  // localStorage flag (atp.tour.seen.v1) — distinct from the human
-  // tutorial's — so each view gets its own first-run walkthrough.
-  useEffect(() => {
-    if (view === "agent" && window.ATPTour?.shouldAutoOpen?.()) {
-      setAtpTourOpen(true);
-    }
-  }, [view]);
+    if (window.BUTutorial?.shouldAutoOpenTutorial?.()) setTutorialOpen(true);
+  }, []);
 
   // Apply tweaks to <html>
   useEffect(() => {
@@ -374,20 +333,9 @@ function App() {
     return seen;
   }, [tour, stopIdx, explorerOpen]);
 
-  // Switch Human ◦ Agent view: close every overlay, land on the view's home.
-  const switchView = useCallback((v) => {
-    if (v === view) return;
-    setView(v);
-    setExplorer(false); setArxivisOpen(false); setOpenprobOpen(false);
-    setScreen(v === "agent" ? "university" : "map");
-  }, [view]);
-
   // Fast nav across top
   const goto = (id) => {
-    if (AGENT_SCREEN_IDS.has(id)) {
-      // Agent-view ids are plain screens — no overlays involved.
-      setScreen(id);
-    } else if (id === "explorer") {
+    if (id === "explorer") {
       setArxivisOpen(false); setOpenprobOpen(false);
       setExplorer(true);
       setExplorerNode(tour?.[stopIdx]?.node || "Reynolds_number");
@@ -409,45 +357,19 @@ function App() {
   };
 
   // ── Hash router (docs/HARDENING.md Phase 3 deep links) ──────────
-  // Resolved on load + on every hashchange:
-  //   #/agent/{id}    → agent view · agents screen · that agent selected
-  //   #/cert/{id}     → agent view · certs screen  · window.ATP_CERT_FOCUS
-  //   #/evidence/{id} → agent view · certs screen  · window.ATP_EVIDENCE_FOCUS
-  //   #/{screenId}    → plain screen (either view; human ids switch view)
-  // Nav actions mirror state back into the hash below via
-  // history.replaceState — replaceState never fires hashchange, and the
-  // _navFromHash guard skips the mirror on renders caused by consuming a
-  // deep link, so a just-applied #/cert/… or #/evidence/… hash is never
-  // clobbered by the canonical screen hash. No reload loops either way.
+  // Resolved on load + on every hashchange: #/{screenId} opens that screen
+  // (unknown ids are ignored). Nav actions mirror state back into the hash
+  // below via history.replaceState — replaceState never fires hashchange,
+  // and the _navFromHash guard skips the mirror on renders caused by
+  // consuming a deep link. No reload loops either way.
   const _navFromHash = useRef(false);
 
   const applyHash = () => {
     const raw = (window.location.hash || "").replace(/^#\/?/, "");
     if (!raw) return;
-    const seg = raw.split("/");
-    const head = seg[0];
-    const id = seg.length > 1 ? decodeURIComponent(seg.slice(1).join("/")) : null;
-    const closeOverlays = () => {
-      setExplorer(false); setArxivisOpen(false); setOpenprobOpen(false);
-    };
+    const head = raw.split("/")[0];
     _navFromHash.current = true;
-    if (head === "agent" && id) {
-      closeOverlays(); setView("agent"); setAtpAgentId(id); setScreen("agents");
-    } else if (head === "cert" && id) {
-      window.ATP_CERT_FOCUS = id;
-      closeOverlays(); setView("agent"); setScreen("certs");
-    } else if (head === "evidence" && id) {
-      window.ATP_EVIDENCE_FOCUS = id;
-      closeOverlays(); setView("agent"); setScreen("certs");
-    } else if (AGENT_SCREEN_IDS.has(head)) {
-      closeOverlays(); setView("agent"); setScreen(head);
-    } else if (HUMAN_SCREEN_IDS.has(head)) {
-      setView("human");
-      if (head === "explorer" || head === "arxivis" || head === "openprob") {
-        // Overlays float above a base screen — make sure the base screen
-        // is a human one before goto() opens the overlay.
-        setScreen(s => (AGENT_SCREEN_IDS.has(s) ? "map" : s));
-      }
+    if (HUMAN_SCREEN_IDS.has(head)) {
       goto(head);
     } else {
       _navFromHash.current = false; // unknown hash — leave state alone
@@ -473,44 +395,27 @@ function App() {
   // State → hash mirror (canonical): every nav action lands here.
   useEffect(() => {
     if (_navFromHash.current) return;
-    let h;
-    if (view === "human") {
-      h = explorerOpen ? "explorer"
-        : arxivisOpen ? "arxivis"
-        : openprobOpen ? "openprob"
-        : screen === "research" ? (researchTab === "papers" ? "arxivis" : researchTab === "problems" ? "openprob" : "propose")
-        : screen;
-    } else {
-      h = (screen === "agents" && atpAgentId)
-        ? "agent/" + encodeURIComponent(atpAgentId)
-        : screen;
-    }
+    const h = explorerOpen ? "explorer"
+      : arxivisOpen ? "arxivis"
+      : openprobOpen ? "openprob"
+      : screen === "research" ? (researchTab === "papers" ? "arxivis" : researchTab === "problems" ? "openprob" : "propose")
+      : screen;
     const next = "#/" + h;
     if (window.location.hash !== next) {
       try { history.replaceState(null, "", next); } catch (_) {}
     }
-  }, [view, screen, atpAgentId, explorerOpen, arxivisOpen, openprobOpen, researchTab]);
+  }, [screen, explorerOpen, arxivisOpen, openprobOpen, researchTab]);
 
   return (
     <div className="app-shell">
       {/* TOPBAR */}
       <header className="topbar">
-        {view === "human" ? (
-          // The learner product: Train of Thought (by Brain University)
-          <div className="brand brand-tot">
-            <span className="brand-roundel" aria-hidden="true" />
-            <span>Train of Thought<small>by Brain University</small></span>
-          </div>
-        ) : (
-          <div className="brand">
-            <span className="glyph">B<span style={{opacity: 0.7}}>U</span></span>
-            <span>Brain University<span style={{ opacity: 0.5, marginLeft: 6 }}>
-              Agent University · est. 2026
-            </span></span>
-          </div>
-        )}
+        <div className="brand brand-tot">
+          <span className="brand-roundel" aria-hidden="true" />
+          <span>Train of Thought<small>by Brain University</small></span>
+        </div>
         <nav className="nav" aria-label="Main">
-          {view === "human" && NAV_HUMAN.map(g => {
+          {NAV_HUMAN.map(g => {
             const current = explorerOpen ? "explorer" : arxivisOpen ? "arxivis" : openprobOpen ? "openprob" : screen;
             const on = current === g.id || (g.also || []).includes(current) || (g.items || []).some(i => i.id === current);
             return g.items
@@ -523,61 +428,15 @@ function App() {
                 </button>
               );
           })}
-          {view === "agent" && SCREENS_AGENT.map(s => (
-            <button key={s.id}
-              data-nav={s.id}
-              className={screen === s.id || (s.id === "explorer" && explorerOpen) || (s.id === "arxivis" && arxivisOpen) || (s.id === "openprob" && openprobOpen) ? "active" : ""}
-              onClick={() => goto(s.id)}
-              title={`Screen ${s.hint} · ${s.label}`}>
-              <span style={{ opacity: 0.45, fontFamily: "var(--f-mono)", fontSize: 10, marginRight: 6 }}>
-                {s.hint}
-              </span>
-              {s.label}
-            </button>
-          ))}
         </nav>
         <div className="right">
-          <div className="view-toggle" role="group" aria-label="View"
-               style={{ marginRight: 10 }}>
-            <button
-              className={view === "human" ? "active" : ""}
-              onClick={() => switchView("human")}
-              title="Human learning view">
-              Human
-            </button>
-            <button
-              className={view === "agent" ? "active" : ""}
-              onClick={() => switchView("agent")}
-              title="Agent University view">
-              Agent
-            </button>
-          </div>
-          <button
-            onClick={() => (view === "agent" ? setAtpTourOpen(true) : setTutorialOpen(true))}
-            title={view === "agent" ? "Tour the Agent University" : "How to use Train of Thought"}
-            aria-label={view === "agent" ? "Tour the Agent University" : "How to use Train of Thought"}
-            className={view === "human" ? "tot-help" : undefined}
-            style={view === "human" ? undefined : {
-              width: 24, height: 24, borderRadius: "50%",
-              background: "transparent",
-              border: "1px solid var(--c-line-strong)",
-              color: "var(--c-ink-muted)",
-              fontSize: 12, fontWeight: 600, cursor: "pointer",
-              display: "inline-flex", alignItems: "center", justifyContent: "center",
-              marginRight: 8,
-              fontFamily: "var(--f-mono)",
-            }}>
+          <button className="tot-help" onClick={() => setTutorialOpen(true)}
+            title="How to use Train of Thought" aria-label="How to use Train of Thought">
             ?
           </button>
-          {view === "human" ? (
-            <span className="tot-avatar" role="img" aria-label={"Learner: " + learner.name} title={learner.name}>
-              {(learner.name || "L").slice(0, 1).toUpperCase()}
-            </span>
-          ) : (<>
-            <span>{learner.name}</span>
-            <span style={{ opacity: 0.4 }}>·</span>
-            <span style={{ color: "var(--c-bridge)" }}>online graph</span>
-          </>)}
+          <span className="tot-avatar" role="img" aria-label={"Learner: " + learner.name} title={learner.name}>
+            {(learner.name || "L").slice(0, 1).toUpperCase()}
+          </span>
         </div>
       </header>
 
@@ -670,42 +529,8 @@ function App() {
             : null
         )}
 
-        {/* ATP agent-view screens. Referenced ONLY when view === "agent" so */}
-        {/* a missing screens/atp-*.jsx global can never crash the human view. */}
-        {view === "agent" && screen === "university" && (
-          typeof ATPUniversity !== "undefined"
-            ? <ATPUniversity goto={goto}
-                onViewAgent={(id) => { setAtpAgentId(id); goto("agents"); }} />
-            : <AgentScreenFallback />
-        )}
-        {view === "agent" && screen === "agents" && (
-          typeof ATPAgents !== "undefined"
-            ? <ATPAgents selectedId={atpAgentId} onSelect={setAtpAgentId} goto={goto} />
-            : <AgentScreenFallback />
-        )}
-        {view === "agent" && screen === "certs" && (
-          typeof ATPCerts !== "undefined"
-            ? <ATPCerts onViewAgent={(id) => { setAtpAgentId(id); goto("agents"); }} />
-            : <AgentScreenFallback />
-        )}
-        {view === "agent" && screen === "marketplace" && (
-          typeof ATPMarketplace !== "undefined"
-            ? <ATPMarketplace onViewAgent={(id) => { setAtpAgentId(id); goto("agents"); }} />
-            : <AgentScreenFallback />
-        )}
-        {view === "agent" && screen === "governance" && (
-          typeof ATPGovernance !== "undefined"
-            ? <ATPGovernance />
-            : <AgentScreenFallback />
-        )}
-        {view === "agent" && screen === "vault" && (
-          typeof ATPVault !== "undefined"
-            ? <ATPVault goto={goto} />
-            : <AgentScreenFallback />
-        )}
-
         {/* Branch panel — overlays the walk */}
-        {view === "human" && typeof MetroChange !== "undefined" ? (
+        {typeof MetroChange !== "undefined" ? (
           <MetroChange
             open={branchOpen}
             fromNode={tour?.[stopIdx]?.node}
@@ -751,34 +576,11 @@ function App() {
             if (screenId) goto(screenId);
           }} />
 
-        {/* Agent-view onboarding tour (auto on first agent-view visit, ? */}
-        {/* reopens it). Referenced only when view === "agent" and the     */}
-        {/* global exists, so a missing atp-tour.jsx can never crash the   */}
-        {/* human view (same guard idiom as the atp-*.jsx screens).        */}
-        {view === "agent" && typeof ATPTour !== "undefined" && (
-          <ATPTour
-            open={atpTourOpen}
-            onClose={() => setAtpTourOpen(false)}
-            onPreview={(screenId) => { if (screenId) goto(screenId); }}
-            onJumpTo={(screenId) => {
-              setAtpTourOpen(false);
-              if (screenId) goto(screenId);
-            }} />
-        )}
       </main>
 
       {/* TWEAKS PANEL */}
       <TweaksPanel title="Tweaks">
         <TweakSection label="Theme">
-          {view === "agent" && (
-            <TweakRadio label="Palette" value={t.palette}
-              options={[
-                { value: "night", label: "Night" },
-                { value: "paper", label: "Paper" },
-                { value: "ocean", label: "Ocean" },
-              ]}
-              onChange={(v) => setTweak('palette', v)} />
-          )}
           <TweakRadio label="Display font" value={t.displayFont}
             options={[
               { value: "grotesk", label: "Grotesk" },
@@ -857,18 +659,6 @@ function EmptyRide({ onPick }) {
           Pick a line and how long you have on the map, then press Start ride.
         </p>
         <button className="btn primary" onClick={onPick}>Go to the map</button>
-      </div>
-    </div>
-  );
-}
-
-function AgentScreenFallback() {
-  // Shown if an atp-*.jsx screen file hasn't loaded (e.g. fetch failure).
-  return (
-    <div style={{ minHeight: "calc(100vh - 56px)", display: "grid", placeItems: "center", padding: 40 }}>
-      <div className="card" style={{ textAlign: "center", padding: 40, maxWidth: 460 }}>
-        <div className="t-tag" style={{ color: "var(--c-ink-muted)", marginBottom: 6 }}>AGENT VIEW</div>
-        <p className="t-cap" style={{ margin: 0 }}>Agent view loading…</p>
       </div>
     </div>
   );

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CI smoke — docs/HARDENING.md Phase 5 (login → 6 agent screens render).
+CI smoke — docs/HARDENING.md Phase 5 (API e2e + the learner app renders).
 
 Boots the real stack the way the demo runs it, then drives a browser
 through the frontend AND exercises the hardened API paths end-to-end:
@@ -15,10 +15,9 @@ through the frontend AND exercises the hardened API paths end-to-end:
        login → dry-run exam e2e (POST /atp/exams/run → poll /jobs/{id} →
        award) → evidence + chain verify → license lifecycle
        (issue → gated /experts chat → revoke → 403)
-  4. Playwright chromium:
-       login gate (admin/password) → all 6 agent-view tabs render
-       non-empty main content → zero console errors → Human view toggle
-       renders the topic map.
+  4. Playwright chromium (Train of Thought, the learner app):
+       the Map renders → a ride starts and teaches its first stop →
+       Research and Progress render non-empty → zero console errors.
 
 Runnable locally and in CI (identical behavior):
 
@@ -46,7 +45,6 @@ INDEX = "Brain%20University.html"
 
 EXAM_CERT = "atp-l4-math"       # seed cert with a commissioned item bank
 LICENSED_AGENT = "gemma-math"   # licensable marketplace agent (seed)
-AGENT_TABS = ["university", "agents", "certs", "marketplace", "governance", "vault"]
 
 #: Resource URLs that may 4xx without failing the smoke. Keep this SHORT and
 #: explained:
@@ -337,6 +335,9 @@ def browser_smoke(api: str, web: str) -> None:
     with sync_playwright() as pw:
         browser = pw.chromium.launch()
         context = browser.new_context()
+        # Skip the first-visit tutorial overlay so it can't cover the Map.
+        context.add_init_script(
+            "localStorage.setItem('bu.tutorial.seen.v1', '1')")
         page = context.new_page()
         page.set_default_timeout(120_000)
 
@@ -357,49 +358,32 @@ def browser_smoke(api: str, web: str) -> None:
 
         page.goto(f"{web}/{INDEX}")
 
-        # Login gate (BU_AUTH_DISABLED=1 dev creds — api/auth.py)
-        page.fill("#bu-gate-u", "admin")
-        page.fill("#bu-gate-p", "password")
-        page.click("#bu-gate-form button[type=submit]")
-        page.wait_for_selector("#bu-gate", state="hidden")
-        ok("login gate accepted admin/password")
-
         # App shell up = in-browser Babel compiled every .jsx (zero-build
-        # dev mode contract). Fresh profile defaults to the agent view.
-        # One reload retry: the pinned React/Babel/three CDN fetches are the
-        # only non-local resources and occasionally stall on a cold edge.
+        # dev mode contract); the learner app opens on the Map. One reload
+        # retry: the pinned React/Babel/three CDN fetches are the only
+        # non-local resources and occasionally stall on a cold edge.
         try:
-            page.wait_for_selector('nav.nav button[data-nav="university"]')
+            page.wait_for_selector(".metro-mapbox svg")
         except PWTimeoutError:
             print("  … app shell slow (CDN?) — reloading once", file=sys.stderr)
             page.reload()
-            page.wait_for_selector('nav.nav button[data-nav="university"]')
+            page.wait_for_selector(".metro-mapbox svg")
+        ok("the Map rendered")
 
-        for tab in AGENT_TABS:
-            page.click(f'button[data-nav="{tab}"]')
-            page.wait_for_function(
-                """(tab) => {
-                    const btn  = document.querySelector(`button[data-nav="${tab}"]`);
-                    const main = document.querySelector('main');
-                    return btn && btn.classList.contains('active') &&
-                           main && main.innerText.trim().length > 80;
-                }""",
-                arg=tab)
+        # A ride: pick a ticket on the selected line and start it.
+        page.click('.metro-ticket:has-text("15 min")')
+        page.click(".metro-cta")
+        page.wait_for_selector(".metro-beats")
+        ok("a ride started and its first stop is teaching")
+
+        for tab, sel in (("research", "#res-title"), ("dashboard", "#prog-title")):
+            page.click(f'nav.nav button[data-nav="{tab}"]')
+            page.wait_for_selector(sel)
             chars = page.evaluate(
                 "document.querySelector('main').innerText.trim().length")
-            ok(f"agent tab '{tab}' rendered non-empty main ({chars} chars)")
-
-        # Human ◦ Agent toggle → the Map (the human home)
-        page.click('.view-toggle button:has-text("Human")')
-        page.wait_for_function(
-            """() => {
-                const btn  = document.querySelector('button[data-nav="map"]');
-                const main = document.querySelector('main');
-                return btn && btn.classList.contains('active') &&
-                       document.querySelector('.metro-mapbox svg') &&
-                       main && main.innerText.trim().length > 40;
-            }""")
-        ok("human view toggle → topic map rendered")
+            if chars < 80:
+                die(f"'{tab}' rendered only {chars} chars")
+            ok(f"'{tab}' rendered non-empty main ({chars} chars)")
 
         page.wait_for_timeout(1500)  # let late async fetches surface errors
         browser.close()
@@ -409,7 +393,7 @@ def browser_smoke(api: str, web: str) -> None:
         for e in real_errors:
             print(f"  console/network error: {e}", file=sys.stderr)
         die(f"{len(real_errors)} console/network error(s) during the browser smoke")
-    ok("zero console errors across login + 7 screens")
+    ok("zero console errors across the learner app")
 
 
 def main() -> int:
