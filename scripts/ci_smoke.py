@@ -52,7 +52,11 @@ LICENSED_AGENT = "gemma-math"   # licensable marketplace agent (seed)
 #:   .compiled/manifest.json — the prod-build probe (HARDENING.md Phase 5);
 #:                             404 IS the zero-build dev mode working as
 #:                             designed (page falls back to in-browser Babel)
-RESOURCE_404_ALLOWLIST = ("favicon.ico", ".compiled/manifest.json")
+#:   /login, /auth/login     — the app's silent demo sign-in (Brain University.html);
+#:                             401 when its demo account isn't the backend's. CI
+#:                             runs with BU_AUTH_DISABLED=1, so nothing needs it.
+RESOURCE_404_ALLOWLIST = ("favicon.ico", ".compiled/manifest.json",
+                          "/login", "/auth/login")
 
 _STEPS: list[str] = []
 

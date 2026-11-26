@@ -62,7 +62,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      # atp/seed.py is pure data (stdlib only) — no pip install needed.
+      # atp/seed.py is pure data, but importing it runs atp/__init__.py,
+      # which loads the SQLAlchemy-backed store.
+      - run: pip install sqlalchemy
       - run: python scripts/check_integrity.py
 
   boot-matrix:
